@@ -1,0 +1,14 @@
+(data_only_dirs templates)
+
+(install
+ (section share)
+ (package loom)
+ (files
+  (templates/minimal/dune-project as templates/minimal/dune-project)
+  (templates/minimal/template.opam as templates/minimal/{{package_name}}.opam)
+  (templates/minimal/README.md as templates/minimal/README.md)
+  (templates/minimal/bin/dune as templates/minimal/bin/dune)
+  (templates/minimal/bin/main.ml as templates/minimal/bin/main.ml)
+  (templates/minimal/lib/dune as templates/minimal/lib/dune)
+  (templates/minimal/lib/app.ml as templates/minimal/lib/app.ml)
+  (templates/minimal/public/style.css as templates/minimal/public/style.css)))

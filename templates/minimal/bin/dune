@@ -1,0 +1,4 @@
+(executable
+ (public_name {{package_name}})
+ (name main)
+ (libraries {{package_name}} loom.dream))

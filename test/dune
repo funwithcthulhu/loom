@@ -1,0 +1,11 @@
+(test
+ (name test_route)
+ (libraries alcotest loom))
+
+(test
+ (name test_response)
+ (libraries alcotest loom lwt.unix dream))
+
+(test
+ (name test_template)
+ (libraries alcotest loom_cli))

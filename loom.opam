@@ -1,0 +1,26 @@
+opam-version: "2.0"
+synopsis: "Batteries-included full-stack web framework for OCaml"
+description: """
+Loom is an early full-stack web framework for OCaml. The first release provides
+a small Dream-based runtime, a CLI, and a project generator for server-rendered
+applications.
+"""
+maintainer: "funwithcthulhu"
+authors: ["funwithcthulhu"]
+license: "MIT"
+homepage: "https://github.com/funwithcthulhu/loom"
+bug-reports: "https://github.com/funwithcthulhu/loom/issues"
+dev-repo: "git+https://github.com/funwithcthulhu/loom.git"
+depends: [
+  "ocaml" {>= "5.1"}
+  "dune" {>= "3.13"}
+  "cmdliner" {>= "1.2.0"}
+  "dream"
+  "lwt"
+  "yojson"
+  "alcotest" {with-test}
+]
+build: [
+  ["dune" "subst"] {dev}
+  ["dune" "build" "-p" name "-j" jobs]
+]

@@ -1,0 +1,4 @@
+(library
+ (name {{package_name}})
+ (modules app)
+ (libraries loom))

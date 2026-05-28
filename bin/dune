@@ -1,0 +1,10 @@
+(library
+ (name loom_cli)
+ (modules cli_paths doctor generator)
+ (libraries loom unix))
+
+(executable
+ (name main)
+ (public_name loom)
+ (modules main)
+ (libraries cmdliner loom_cli))
