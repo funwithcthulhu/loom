@@ -67,6 +67,7 @@ Included:
 - Response helpers for text, HTML, JSON, redirects, 404, and 500 responses
 - Small HTML helpers for server-rendered pages
 - Route helpers for common HTTP methods
+- Default 404 and 500 HTML responses
 - Static file serving through Dream
 - A minimal project generator
 - Tests for routes, responses, and generated projects

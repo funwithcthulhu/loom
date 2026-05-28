@@ -1,4 +1,4 @@
-type error_handler = Context.t -> exn -> Response.t Dream.promise
+type error_handler = Context.t -> Error.t -> Response.t Dream.promise
 
 type t =
   { config : Config.t;

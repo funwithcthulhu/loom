@@ -9,3 +9,7 @@
 (test
  (name test_template)
  (libraries alcotest loom_cli))
+
+(test
+ (name test_dream)
+ (libraries alcotest loom loom.dream dream lwt.unix))

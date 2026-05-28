@@ -12,7 +12,12 @@ let wrap app handler request =
   let ctx = Loom.Context.make ~request ~config () in
   Lwt.catch
     (fun () -> handler ctx)
-    (fun exn -> Loom.App.error_handler app ctx exn)
+    (fun exn -> Loom.App.error_handler app ctx (Loom.Error.Exception exn))
+
+let not_found app request =
+  let config = Loom.App.config app in
+  let ctx = Loom.Context.make ~request ~config () in
+  Loom.App.error_handler app ctx Loom.Error.Not_found
 
 let dream_route app = function
   | Loom.Route.Endpoint endpoint ->
@@ -28,10 +33,15 @@ let dream_route app = function
       Dream.get (route_path static.at) (Dream.static static.from)
 
 let handler app =
-  app
-  |> Loom.App.routes
-  |> List.map (dream_route app)
-  |> Dream.router
+  let routes =
+    app
+    |> Loom.App.routes
+    |> List.map (dream_route app)
+  in
+  Dream.router
+    (routes
+     @ [ Dream.any "/" (not_found app);
+         Dream.any "/**" (not_found app) ])
 
 let run ?interface ?port app =
   Dream.run ?interface ?port (handler app)
