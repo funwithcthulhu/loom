@@ -18,8 +18,8 @@ let test_raw_is_not_escaped () =
 
 let test_attribute_escaping () =
   Alcotest.(check string)
-    "link" {|<a href="/search?q=&quot;x&quot;&amp;page=1">Search</a>|}
-    (Html.a ~href:{|/search?q="x"&page=1|} "Search")
+    "link" {|<a href="/search?q=a&amp;b&quot;&lt;c">Search</a>|}
+    (Html.a ~href:{|/search?q=a&b"<c|} "Search")
 
 let test_nested_nodes () =
   Alcotest.(check string)

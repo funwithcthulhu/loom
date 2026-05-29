@@ -29,8 +29,13 @@ let names project_name =
   let package_name = package_name project_name in
   { project_name; package_name; module_name = module_name package_name }
 
+let has_path_separator name =
+  String.exists (function '/' | '\\' -> true | _ -> false) name
+
 let validate_project_name project_name =
   if String.trim project_name = "" then Error "project name must not be empty"
+  else if has_path_separator project_name then
+    Error "project name must not contain path separators"
   else Ok ()
 
 let replace_all ~pattern ~with_ text =
