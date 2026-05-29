@@ -27,6 +27,14 @@ dune exec blog
 The generated app starts a local server and serves a page at `/`. Static files
 are served from `public/` under `/static`.
 
+## Development
+
+```sh
+dune build @all
+dune runtest
+dune fmt
+```
+
 ## Route Example
 
 ```ocaml

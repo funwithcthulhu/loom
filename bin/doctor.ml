@@ -1,14 +1,9 @@
-type tool =
-  { name : string;
-    required : bool;
-    available : bool }
+type tool = { name : string; required : bool; available : bool }
 
 let command_exists name =
   let command =
-    if Sys.win32 then
-      Printf.sprintf "where %s >NUL 2>NUL" name
-    else
-      Printf.sprintf "command -v %s >/dev/null 2>&1" name
+    if Sys.win32 then Printf.sprintf "where %s >NUL 2>NUL" name
+    else Printf.sprintf "command -v %s >/dev/null 2>&1" name
   in
   Sys.command command = 0
 
@@ -21,12 +16,9 @@ let tools () =
 
 let print_tool tool =
   let status =
-    if tool.available then
-      "ok"
-    else if tool.required then
-      "missing"
-    else
-      "missing optional"
+    if tool.available then "ok"
+    else if tool.required then "missing"
+    else "missing optional"
   in
   Printf.printf "%-8s %s\n" tool.name status
 
@@ -40,4 +32,6 @@ let run () =
   in
   match missing_required with
   | [] -> Ok ()
-  | tools -> Error (Printf.sprintf "missing required tools: %s" (String.concat ", " tools))
+  | tools ->
+      Error
+        (Printf.sprintf "missing required tools: %s" (String.concat ", " tools))

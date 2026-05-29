@@ -1,2 +1,1 @@
-let serve ~at ~from =
-  Route.static ~at ~from
+let serve ~at ~from = Route.static ~at ~from

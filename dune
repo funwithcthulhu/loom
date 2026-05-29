@@ -5,7 +5,9 @@
  (package loom)
  (files
   (templates/minimal/dune-project as templates/minimal/dune-project)
-  (templates/minimal/template.opam as templates/minimal/{{package_name}}.opam)
+  (templates/minimal/template.opam
+   as
+   templates/minimal/{{package_name}}.opam)
   (templates/minimal/README.md as templates/minimal/README.md)
   (templates/minimal/bin/dune as templates/minimal/bin/dune)
   (templates/minimal/bin/main.ml as templates/minimal/bin/main.ml)
