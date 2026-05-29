@@ -1,7 +1,8 @@
 # Loom
 
-Loom is a small experimental OCaml web runtime and app generator built on Dream.
-The current version is aimed at server-rendered applications.
+Loom is a small experimental OCaml web app skeleton built on Dream. It provides
+a minimal runtime, HTML and response helpers, static-file routing, and a project
+generator for server-rendered apps.
 
 Status: early experimental. The public API is still expected to change.
 
@@ -81,12 +82,10 @@ Included:
 
 Not implemented yet:
 
-- Database access or migrations
-- Authentication, sessions, CSRF helpers, or flash messages
-- Background jobs or mailers
-- A custom template language
-- JavaScript bundling or frontend framework integration
-- Production deployment conventions
+- No database layer
+- No authentication or session system
+- No client-side framework integration
+- No deployment automation
 
 ## Template Paths
 
@@ -101,6 +100,6 @@ Use `loom paths` to print the candidate directories.
 ## Near-Term Work
 
 - Route parameters and query helpers
-- Form decoding and validation
-- Session and CSRF helpers
-- More generated-app smoke tests
+- Form decoding
+- Validation helpers
+- Stronger generated-app smoke tests

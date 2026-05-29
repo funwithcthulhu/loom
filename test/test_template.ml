@@ -12,6 +12,15 @@ let read_file path =
       let length = in_channel_length channel in
       really_input_string channel length)
 
+let rec files_under root path =
+  if Sys.is_directory path then
+    Sys.readdir path |> Array.to_list |> List.sort String.compare
+    |> List.concat_map (fun entry ->
+        files_under root (Filename.concat path entry))
+  else
+    let prefix_length = String.length root + 1 in
+    [ String.sub path prefix_length (String.length path - prefix_length) ]
+
 let test_name_replacement () =
   let names = Loom_cli.Generator.names "My Site" in
   let rendered =
@@ -34,9 +43,52 @@ let test_new_creates_expected_files () =
   Alcotest.(check bool)
     "opam file exists" true
     (Sys.file_exists (Filename.concat path "sample_app.opam"));
+  let expected_files =
+    [
+      "README.md";
+      Filename.concat "bin" "dune";
+      Filename.concat "bin" "main.ml";
+      "dune-project";
+      Filename.concat "lib" "app.ml";
+      Filename.concat "lib" "dune";
+      Filename.concat "public" "style.css";
+      "sample_app.opam";
+    ]
+    |> List.sort String.compare
+  in
+  Alcotest.(check (list string))
+    "generated files" expected_files (files_under path path);
   let main = read_file (Filename.concat path "bin/main.ml") in
   Alcotest.(check string)
     "main module" "let () =\n  Loom_dream.run Sample_app.App.app\n" main
+
+let create_or_fail ~dir project_name =
+  match
+    Loom_cli.Generator.create ~template_root ~dir ~force:true project_name
+  with
+  | Ok path -> path
+  | Error message -> Alcotest.fail message
+
+let test_generated_output_is_deterministic () =
+  let left =
+    create_or_fail
+      ~dir:(Filename.concat target_root "deterministic-left")
+      "repeatable_app"
+  in
+  let right =
+    create_or_fail
+      ~dir:(Filename.concat target_root "deterministic-right")
+      "repeatable_app"
+  in
+  let files = files_under left left in
+  Alcotest.(check (list string)) "same files" files (files_under right right);
+  List.iter
+    (fun file ->
+      Alcotest.(check string)
+        file
+        (read_file (Filename.concat left file))
+        (read_file (Filename.concat right file)))
+    files
 
 let test_new_refuses_existing_target () =
   let result =
@@ -83,6 +135,8 @@ let () =
           Alcotest.test_case "names" `Quick test_name_replacement;
           Alcotest.test_case "new creates files" `Quick
             test_new_creates_expected_files;
+          Alcotest.test_case "generated output is deterministic" `Quick
+            test_generated_output_is_deterministic;
           Alcotest.test_case "new refuses existing target" `Quick
             test_new_refuses_existing_target;
           Alcotest.test_case "blank project name is rejected" `Quick
