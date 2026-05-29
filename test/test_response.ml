@@ -19,6 +19,9 @@ let test_html_response () =
 let test_json_response () =
   let response = run (Response.json (`Assoc [ ("ok", `Bool true) ])) in
   Alcotest.(check int) "status" 200 (status response);
+  Alcotest.(check string)
+    "content-type" "application/json"
+    (Option.value ~default:"" (Dream.header response "Content-Type"));
   Alcotest.(check string) "body" {|{"ok":true}|} (body response)
 
 let test_redirect_response () =
@@ -27,6 +30,15 @@ let test_redirect_response () =
   Alcotest.(check (option string))
     "location" (Some "/next")
     (Dream.header response "Location")
+
+let test_error_responses () =
+  let not_found = run (Response.not_found ()) in
+  let server_error = run (Response.internal_server_error ()) in
+  Alcotest.(check int) "not found status" 404 (status not_found);
+  Alcotest.(check string) "not found body" "Not found" (body not_found);
+  Alcotest.(check int) "server error status" 500 (status server_error);
+  Alcotest.(check string)
+    "server error body" "Internal server error" (body server_error)
 
 let () =
   Alcotest.run "response"
@@ -37,5 +49,6 @@ let () =
           Alcotest.test_case "html" `Quick test_html_response;
           Alcotest.test_case "json" `Quick test_json_response;
           Alcotest.test_case "redirect" `Quick test_redirect_response;
+          Alcotest.test_case "error responses" `Quick test_error_responses;
         ] );
     ]

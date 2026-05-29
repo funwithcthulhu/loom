@@ -44,7 +44,7 @@ let new_cmd =
     Term.(const new_project $ project_name $ dir $ force)
 
 let cmd =
-  let doc = "Full-stack web framework for OCaml." in
+  let doc = "Experimental OCaml web runtime and app generator." in
   Cmd.group
     (Cmd.info "loom" ~version ~doc)
     [ version_cmd; paths_cmd; doctor_cmd; new_cmd ]

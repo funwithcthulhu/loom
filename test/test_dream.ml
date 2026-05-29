@@ -12,16 +12,19 @@ let contains ~needle text =
   in
   needle_length = 0 || loop 0
 
-let request target = Dream.request ~method_:`GET ~target ""
+let request ?(method_ = `GET) target = Dream.request ~method_ ~target ""
 let home _ctx = Response.text "home"
+let create _ctx = Response.text ~status:201 "created"
 let boom _ctx = failwith "boom"
 
 let make_app env =
   App.make ~config:(Config.make ~env ())
-    ~routes:[ Route.get "/" home; Route.get "/boom" boom ]
+    ~routes:
+      [ Route.get "/" home; Route.post "/items" create; Route.get "/boom" boom ]
     ~error_handler:Error.default_handler ()
 
-let call app target = Dream.test (Loom_dream.handler app) (request target)
+let call ?method_ app target =
+  Dream.test (Loom_dream.handler app) (request ?method_ target)
 
 let test_home_route () =
   let response = call (make_app `Test) "/" in
@@ -34,6 +37,14 @@ let test_not_found_page () =
   Alcotest.(check bool)
     "body" true
     (contains ~needle:"No route matched this request." (response_body response))
+
+let test_method_mapping () =
+  let app = make_app `Test in
+  let post_response = call ~method_:`POST app "/items" in
+  let get_response = call ~method_:`GET app "/items" in
+  Alcotest.(check int) "post status" 201 (status post_response);
+  Alcotest.(check string) "post body" "created" (response_body post_response);
+  Alcotest.(check int) "get status" 404 (status get_response)
 
 let test_development_error_detail () =
   let response = call (make_app `Development) "/boom" in
@@ -60,6 +71,7 @@ let () =
         [
           Alcotest.test_case "home route" `Quick test_home_route;
           Alcotest.test_case "not found" `Quick test_not_found_page;
+          Alcotest.test_case "method mapping" `Quick test_method_mapping;
           Alcotest.test_case "development error detail" `Quick
             test_development_error_detail;
           Alcotest.test_case "production error hides detail" `Quick

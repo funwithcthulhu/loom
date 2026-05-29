@@ -29,6 +29,10 @@ let names project_name =
   let package_name = package_name project_name in
   { project_name; package_name; module_name = module_name package_name }
 
+let validate_project_name project_name =
+  if String.trim project_name = "" then Error "project name must not be empty"
+  else Ok ()
+
 let replace_all ~pattern ~with_ text =
   let pattern_length = String.length pattern in
   let text_length = String.length text in
@@ -114,27 +118,32 @@ let rec copy_tree names ~src ~dst =
   else copy_file names ~src ~dst
 
 let create ?template_root ~dir ~force project_name =
-  let names = names project_name in
-  let template_root =
-    match template_root with
-    | Some path -> Ok path
-    | None -> (
-        match Cli_paths.existing_template_root () with
-        | Some path -> Ok path
-        | None ->
-            Error
-              "could not find templates; run `loom paths` to inspect search \
-               paths")
-  in
-  match template_root with
+  match validate_project_name project_name with
   | Error message -> Error message
-  | Ok template_root ->
-      let src = Filename.concat template_root "minimal" in
-      let dst = Filename.concat dir names.package_name in
-      if Sys.file_exists dst && not force then
-        Error
-          (Printf.sprintf "%s already exists; pass --force to overwrite" dst)
-      else begin
-        copy_tree names ~src ~dst;
-        Ok dst
-      end
+  | Ok () -> (
+      let names = names project_name in
+      let template_root =
+        match template_root with
+        | Some path -> Ok path
+        | None -> (
+            match Cli_paths.existing_template_root () with
+            | Some path -> Ok path
+            | None ->
+                Error
+                  "could not find templates; run `loom paths` to inspect \
+                   search paths")
+      in
+      match template_root with
+      | Error message -> Error message
+      | Ok template_root ->
+          let src = Filename.concat template_root "minimal" in
+          let dst = Filename.concat dir names.package_name in
+          if not (Sys.file_exists src) then
+            Error (Printf.sprintf "%s: No such file or directory" src)
+          else if Sys.file_exists dst && not force then
+            Error
+              (Printf.sprintf "%s already exists; pass --force to overwrite" dst)
+          else begin
+            copy_tree names ~src ~dst;
+            Ok dst
+          end)
