@@ -92,7 +92,10 @@ let test_new_creates_expected_files () =
     "generated files" expected_files (files_under path path);
   let main = read_file (Filename.concat path "bin/main.ml") in
   Alcotest.(check string)
-    "main module" "let () =\n  Loom_dream.run Sample_app.App.app\n" main
+    "main module" "let () =\n  Loom_dream.run Sample_app.App.app\n" main;
+  let app = read_file (Filename.concat path (Filename.concat "lib" "app.ml")) in
+  Alcotest.(check bool) "uses Page" true (contains ~needle:"Page.html" app);
+  Alcotest.(check bool) "uses Router" true (contains ~needle:"Router.[" app)
 
 let test_generated_files_are_buildable_shape () =
   let path =

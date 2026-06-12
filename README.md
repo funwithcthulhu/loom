@@ -1,10 +1,14 @@
 # Loom
 
-Loom is a small experimental OCaml web app skeleton built on Dream. It provides
-a minimal runtime, HTML and response helpers, static-file routing, and a project
-generator for server-rendered apps.
+Loom is a small application-structure layer for Dream. It provides routing
+conventions, a handler context, page rendering helpers, static assets, and a
+tested project layout for small OCaml web applications.
 
-Status: early experimental. The public API is still expected to change.
+Status: early experimental. The public API may change before a tagged release.
+
+Loom does not try to replace Dream. Handlers receive a Loom context that keeps
+the original `Dream.request` available, and responses are still Dream
+responses.
 
 ## Install From Source
 
@@ -12,10 +16,68 @@ Status: early experimental. The public API is still expected to change.
 git clone https://github.com/funwithcthulhu/loom.git
 cd loom
 opam install . --deps-only --with-test
-dune build
+dune build @all
 ```
 
-## Create An App
+## Minimal App
+
+```ocaml
+open Loom
+
+let home _ctx =
+  Page.html ~title:"Home"
+    [ Html.h1 "Hello from Loom";
+      Html.p "Edit the routes and handlers to fit the application." ]
+
+let routes =
+  Router.[
+    get "/" home;
+    Static.serve ~at:"/static" ~from:"public";
+  ]
+
+let app = App.make ~routes ~error_handler:Error.default_handler ()
+let () = Loom_dream.run app
+```
+
+## Routing And Context
+
+Loom routes use Dream path syntax. Path and query parameters are read from the
+handler context.
+
+```ocaml
+let show_post ctx =
+  let slug = Context.param ctx "slug" |> Option.value ~default:"missing" in
+  Page.html ~title:"Post" [ Html.h1 slug ]
+
+let search ctx =
+  let q = Context.query ctx "q" |> Option.value ~default:"" in
+  Response.text q
+
+let routes =
+  Router.[
+    get "/posts/:slug" show_post;
+    get "/search" search;
+  ]
+```
+
+For form posts, `Context.form` delegates to `Dream.form` and keeps Dream's
+default CSRF behavior. Use `Context.form_unchecked` only for routes that
+intentionally parse a form without CSRF checking. Loom v0.1.0 does not provide
+a CSRF/session layer.
+
+## Static Assets
+
+```ocaml
+let routes =
+  Router.[
+    get "/" home;
+    Static.serve ~at:"/static" ~from:"public";
+  ]
+```
+
+Static file serving is handled by Dream.
+
+## Generated Apps
 
 ```sh
 dune exec loom -- new blog
@@ -23,71 +85,6 @@ cd blog
 opam install . --deps-only
 dune exec blog
 ```
-
-The generated app starts a local server and serves a page at `/`. Static files
-are served from `public/` under `/static`.
-
-## Development
-
-```sh
-dune build @all
-dune runtest
-dune fmt
-```
-
-## Route Example
-
-```ocaml
-open Loom
-
-let home _ctx =
-  Response.html
-    (Html.page
-       ~title:"Home"
-       [ Html.h1 "Hello from Loom";
-         Html.p "Edit lib/app.ml to get started." ])
-
-let routes =
-  [ Route.get "/" home;
-    Static.serve ~at:"/static" ~from:"public" ]
-
-let app =
-  App.make
-    ~routes
-    ~error_handler:Error.default_handler
-    ()
-```
-
-Run it with the Dream adapter:
-
-```ocaml
-let () =
-  Loom_dream.run App.app
-```
-
-## v0.1 Scope
-
-Included:
-
-- A core library named `loom`
-- A Dream adapter named `loom.dream`
-- A CLI executable named `loom`
-- Response helpers for text, HTML, JSON, redirects, 404, and 500 responses
-- Small HTML helpers for server-rendered pages
-- Route helpers for common HTTP methods
-- Default 404 and 500 HTML responses
-- Static file serving through Dream
-- A minimal project generator
-- Tests for routes, responses, and generated projects
-
-Not implemented yet:
-
-- No database layer
-- No authentication or session system
-- No client-side framework integration
-- No deployment automation
-
-## Template Paths
 
 `loom new` looks for templates in this order:
 
@@ -97,9 +94,39 @@ Not implemented yet:
 
 Use `loom paths` to print the candidate directories.
 
-## Near-Term Work
+## Example
 
-- Route parameters and query helpers
-- Form decoding
-- Validation helpers
-- Stronger generated-app smoke tests
+The checked-in example app shows routes, path parameters, query parameters, a
+small form, page rendering, static assets, and a custom 404 handler.
+
+```sh
+dune exec examples/basic/main.exe
+```
+
+## Development
+
+```sh
+dune build @all
+dune runtest
+dune fmt
+```
+
+## v0.1.0 Scope
+
+Included:
+
+- `loom` library with `App`, `Context`, `Router`, `Page`, `Html`, `Static`,
+  and `Response`
+- `loom.dream` adapter
+- `loom` CLI with `version`, `paths`, `doctor`, and `new`
+- Minimal generated app template
+- Basic example app
+- Integration tests over routing, context helpers, rendering, and generation
+
+Not included:
+
+- database layer
+- authentication or sessions
+- CSRF helpers
+- client-side framework integration
+- deployment automation

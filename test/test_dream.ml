@@ -12,10 +12,37 @@ let contains ~needle text =
   in
   needle_length = 0 || loop 0
 
-let request ?(method_ = `GET) target = Dream.request ~method_ ~target ""
+let request ?(method_ = `GET) ?(headers = []) ?(body = "") target =
+  Dream.request ~method_ ~target ~headers body
+
 let home _ctx = Response.text "home"
 let create _ctx = Response.text ~status:201 "created"
 let redirect _ctx = Response.redirect "/target"
+
+let show_post ctx =
+  match Context.param ctx "slug" with
+  | Some slug -> Response.text slug
+  | None -> Response.text ~status:500 "missing slug"
+
+let search ctx =
+  let query = Context.query ctx "q" |> Option.value ~default:"" in
+  Response.text query
+
+let submit ctx =
+  Lwt.bind (Context.form_unchecked ctx) (function
+    | `Ok fields ->
+        let message =
+          List.assoc_opt "message" fields |> Option.value ~default:""
+        in
+        Response.text message
+    | _ -> Response.text ~status:400 "bad form")
+
+let submit_checked ctx =
+  Lwt.bind (Context.form ctx) (function
+    | `Ok _ -> Response.text "accepted"
+    | _ -> Response.text ~status:400 "bad form")
+
+let page _ctx = Page.html ~title:"Page" [ Html.h1 "Rendered page" ]
 let boom _ctx = failwith "boom"
 
 let make_app env =
@@ -25,6 +52,11 @@ let make_app env =
         Route.get "/" home;
         Route.post "/items" create;
         Route.get "/redirect" redirect;
+        Route.get "/posts/:slug" show_post;
+        Route.get "/search" search;
+        Route.post "/submit" submit;
+        Route.post "/submit-checked" submit_checked;
+        Route.get "/page" page;
         Route.get "/boom" boom;
       ]
     ~error_handler:Error.default_handler ()
@@ -58,6 +90,47 @@ let test_redirect_response_is_preserved () =
   Alcotest.(check (option string))
     "location" (Some "/target")
     (Dream.header response "Location")
+
+let test_path_params () =
+  let response = call (make_app `Test) "/posts/hello-world" in
+  Alcotest.(check int) "status" 200 (status response);
+  Alcotest.(check string) "body" "hello-world" (response_body response)
+
+let test_query_params () =
+  let response = call (make_app `Test) "/search?q=loom" in
+  Alcotest.(check int) "status" 200 (status response);
+  Alcotest.(check string) "body" "loom" (response_body response)
+
+let test_form_params () =
+  let request =
+    request ~method_:`POST
+      ~headers:[ ("Content-Type", "application/x-www-form-urlencoded") ]
+      ~body:"message=hello+loom" "/submit"
+  in
+  let response = Dream.test (Loom_dream.handler (make_app `Test)) request in
+  Alcotest.(check int) "status" 200 (status response);
+  Alcotest.(check string) "body" "hello loom" (response_body response)
+
+let test_checked_form_rejects_plain_post () =
+  let request =
+    request ~method_:`POST
+      ~headers:[ ("Content-Type", "application/x-www-form-urlencoded") ]
+      ~body:"message=hello+loom" "/submit-checked"
+  in
+  let response = Dream.test (Loom_dream.handler (make_app `Test)) request in
+  Alcotest.(check int) "status" 400 (status response);
+  Alcotest.(check string) "body" "bad form" (response_body response)
+
+let test_page_rendering () =
+  let response = call (make_app `Test) "/page" in
+  let body = response_body response in
+  Alcotest.(check int) "status" 200 (status response);
+  Alcotest.(check bool)
+    "title" true
+    (contains ~needle:"<title>Page</title>" body);
+  Alcotest.(check bool)
+    "body" true
+    (contains ~needle:"<h1>Rendered page</h1>" body)
 
 let test_static_mount_path_mapping () =
   Alcotest.(check string)
@@ -95,6 +168,12 @@ let () =
           Alcotest.test_case "method mapping" `Quick test_method_mapping;
           Alcotest.test_case "redirect response is preserved" `Quick
             test_redirect_response_is_preserved;
+          Alcotest.test_case "path params" `Quick test_path_params;
+          Alcotest.test_case "query params" `Quick test_query_params;
+          Alcotest.test_case "form params" `Quick test_form_params;
+          Alcotest.test_case "checked form rejects plain post" `Quick
+            test_checked_form_rejects_plain_post;
+          Alcotest.test_case "page rendering" `Quick test_page_rendering;
           Alcotest.test_case "static mount path mapping" `Quick
             test_static_mount_path_mapping;
           Alcotest.test_case "development error detail" `Quick
